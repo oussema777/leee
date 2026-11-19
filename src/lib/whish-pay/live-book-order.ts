@@ -15,7 +15,7 @@ export async function createLiveWhishBookOrder(db: Pick<PrismaClient, '$transact
   const hash = tokenHash(input.paymentAccessToken!);
   const fingerprint = requestHash(input);
   const key = input.package as BookPackageKey, pack = BOOK_PACKAGES[key];
-  const delivery = deliveryFeeCents(key, input.fulfillmentMethod), total = pack.priceCents + delivery;
+  const delivery = deliveryFeeCents(key, input.fulfillmentMethod), total = pack.priceCents + delivery + (input.contributionCents ?? 0);
   return db.$transaction(async tx => {
     // Same access token means one order, including concurrent double-clicks.
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${ 'whish-live-book-create:' + hash }, 0))::text`;
@@ -52,11 +52,11 @@ export async function createLiveWhishBookOrder(db: Pick<PrismaClient, '$transact
     const expiresAt = new Date(Date.now() + 24 * 3600000);
     const order = await tx.bookOrder.create({ data: {
       reference, locale: input.locale, package: key, purpose: input.purpose, selectionMode: input.selectionMode, requestedBookCount: pack.totalBooks,
-      priceCents: total, deliveryFeeCents: delivery, currency: 'USD', paymentMethod: 'WHISH',
+      priceCents: total, deliveryFeeCents: delivery, contributionCents: input.contributionCents ?? 0, currency: 'USD', paymentMethod: 'WHISH',
       customerName: input.customerName, customerPhone: input.customerPhone, customerEmail: input.customerEmail || null,
       fulfillmentMethod: input.fulfillmentMethod, governorate: input.governorate || null, area: input.area || null, detailedAddress: input.detailedAddress || null,
       recipientName: input.recipientName || null, recipientPhone: input.recipientPhone || null, giftMessage: input.giftMessage || null,
-      showSenderName: input.showSenderName, termsAccepted: input.termsAccepted, consentTextVersion: 'book-order-v2',
+      showSenderName: input.showSenderName, termsAccepted: input.termsAccepted, consentTextVersion: 'book-order-v3-contribution',
       items: { create: input.selectedBookIds.map((inventoryItemId, i) => ({ inventoryItemId, editionId: input.selectedEditions.find(e => e.bookId === inventoryItemId)?.editionId, donorAllocationId: allocations.get(inventoryItemId), isFreeExtra: isFreeExtraIndex(key, i) })) },
       whishPayment: { create: { accessTokenHash: hash, requestHash: fingerprint, expiresAt,
         snapshot: { provider: 'WHISH_PAY', environment: 'PRODUCTION', testMode: false, channel, amountCents: total, currency: 'USD', supportPhone: '9613600747', stockReservation: input.selectionMode === 'CUSTOM' ? 'HELD' : 'NOT_REQUIRED' },

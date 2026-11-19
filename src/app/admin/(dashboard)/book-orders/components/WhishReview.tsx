@@ -1,5 +1,7 @@
 "use client";
 import { isCardSnapshot } from "@/lib/cybersource/customer-policy";
+import { isLiveCardSnapshot } from "@/lib/cybersource/live-config";
+import { isHostedWhish, isLiveWhish } from "@/lib/whish-pay/policy";
 import { useState } from "react";
 import { adminPost } from "@/lib/admin-api";
 import type { AdminWhishPayment } from "@/lib/book-orders/payment-types";
@@ -23,6 +25,13 @@ export function WhishReview({ orderId, amountCents, orderStatus, method = "WHISH
     finally { setBusy(false); }
   }
   const human = (s: string) => s.toLowerCase().replaceAll("_", " ");
+  if (isLiveCardSnapshot(payment.snapshot) || isHostedWhish(payment.snapshot)) return <section className="rounded-xl border border-brand-blue/30 bg-[#1e293b] p-6 text-white">
+    <h2 className="text-lg font-bold">{method === 'BANK_AUDI' ? 'Bank Audi card payment' : 'Whish Pay'} · {human(payment.state)}</h2>
+    <p className="mt-3 text-sm text-gray-300">Saved total, including the optional contribution: USD {(amountCents / 100).toFixed(2)}</p>
+    <p className="mt-3 break-all text-sm text-gray-300">Verified transaction: {payment.verifiedReference || 'Awaiting provider confirmation'}</p>
+    {payment.customerNote && <p className="mt-3 text-sm text-gray-300">{payment.customerNote}</p>}
+    {isHostedWhish(payment.snapshot) && <a className="mt-4 inline-block text-sm text-brand-blue-light underline" href={isLiveWhish(payment.snapshot) ? '/admin/whish-pay/live' : '/admin/whish-pay'}>Open Whish payment review</a>}
+  </section>;
   if (method === "BANK_AUDI" && isCardSnapshot(payment.snapshot)) return <section className="rounded-xl border border-amber-400/40 bg-[#1e293b] p-6 text-white">
     <h2 className="text-lg font-bold">Test card payment · {human(payment.state)}</h2>
     <p className="mt-3 text-amber-200">Sandbox order. No real money, stock reservation, customer emails or shipping.</p>

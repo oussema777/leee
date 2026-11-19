@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { accessTokenSchema } from "./whish-policy";
+import { MAX_CONTRIBUTION_CENTS } from "./contribution";
 import { BOOK_PACKAGES, BOOK_PACKAGE_KEYS, LEBANON_GOVERNORATES } from "./config";
 
 export const BOOK_ORDER_PURPOSES = ["SELF", "GIFT", "DONATION"] as const;
@@ -41,6 +42,8 @@ export const bookOrderSchema = z.object({
   termsAccepted: z.literal(true, { error: "Please confirm your order details and consent." }),
   paymentAccessToken: accessTokenSchema.optional(),
   website: optionalText(1),
+  // Do not default here: older payment fingerprints omit this key entirely.
+  contributionCents: z.number().int().min(0).max(MAX_CONTRIBUTION_CENTS).optional(),
 }).superRefine((value, context) => {
   if (value.fulfillmentMethod === 'DELIVERY' && value.governorate && !LEBANON_GOVERNORATES.includes(value.governorate as (typeof LEBANON_GOVERNORATES)[number])) {
     context.addIssue({ code: 'custom', path: ['governorate'], message: 'Choose a Lebanese governorate' });

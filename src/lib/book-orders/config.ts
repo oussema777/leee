@@ -1,4 +1,4 @@
-export const BOOK_UNIT_PRICE_CENTS = 900;
+export const BOOK_UNIT_PRICE_CENTS = 500;
 
 export const BOOK_PACKAGES = {
   SINGLE: { priceCents: BOOK_UNIT_PRICE_CENTS, paidBooks: 1, freeBooks: 0, totalBooks: 1 },

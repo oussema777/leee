@@ -59,12 +59,25 @@ beforeEach(() => {
   });
 });
 describe("Whish order creation", () => {
+  it.each(['WHISH', 'CASH_ON_DELIVERY'])('saves the extra separately and charges one total for %s', async paymentMethod => {
+    expect((await POST(request({ paymentMethod, contributionCents: 525, priceCents: 1 }))).status).toBe(201);
+    expect(mocks.db.bookOrder.create.mock.calls[0][0].data).toMatchObject({ priceCents: 1025, contributionCents: 525, deliveryFeeCents: 0 });
+  });
+  it('rejects a changed contribution on a retry without reserving stock again', async () => {
+    expect((await POST(request({ contributionCents: 200 }))).status).toBe(201);
+    expect((await POST(request({ contributionCents: 500 }))).status).toBe(409);
+    expect(mocks.db.bookOrder.create).toHaveBeenCalledTimes(1);
+  });
+  it.each([-1, 1.5, '500', 100001, null])('rejects an invalid contribution before writing: %s', async contributionCents => {
+    expect((await POST(request({ contributionCents }))).status).toBe(400);
+    expect(mocks.db.bookOrder.create).not.toHaveBeenCalled();
+  });
   it("creates an admin sandbox order without reserving stock or emailing anyone", async () => {
     mocks.cardAccess.mockResolvedValue(true);
     expect((await POST(request({ paymentMethod: "BANK_AUDI" }))).status).toBe(201);
     const data = mocks.db.bookOrder.create.mock.calls[0][0].data;
     expect(data.reference).toMatch(/^LEE-TEST-/);
-    expect(data.whishPayment.create.snapshot).toMatchObject({ environment: "TEST", amountCents: 900 });
+    expect(data.whishPayment.create.snapshot).toMatchObject({ environment: "TEST", amountCents: 500 });
     expect(mocks.db.bookInventoryItem.updateMany).not.toHaveBeenCalled();
     expect(mocks.db.bookInventoryEdition.updateMany).not.toHaveBeenCalled();
     expect(mocks.db.bookInventoryDonorAllocation.updateMany).not.toHaveBeenCalled();
@@ -83,10 +96,10 @@ describe("Whish order creation", () => {
   it("uses the server-calculated pickup amount, stores hashes, and sends the private link only to the purchaser", async () => {
     const response = await POST(request({ priceCents: 1, paymentStatus: "PAID", recipientEmail: "recipient@example.test" }));
     expect(response.status).toBe(201);
-    expect(saved.snapshot.amountCents).toBe(900);
+    expect(saved.snapshot.amountCents).toBe(500);
     expect(saved.accessTokenHash).not.toBe(input.paymentAccessToken);
     const data = mocks.db.bookOrder.create.mock.calls[0][0].data;
-    expect(data.priceCents).toBe(900); expect(data).not.toHaveProperty("paymentStatus");
+    expect(data.priceCents).toBe(500); expect(data).not.toHaveProperty("paymentStatus");
     expect(data.items.create[0]).toMatchObject({ inventoryItemId: "book-1", editionId: "edition-1", donorAllocationId: "allocation-1" });
     expect(mocks.db.bookInventoryEdition.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: "edition-1", inventoryItemId: "book-1" }) }));
     const body = await response.json();
@@ -113,7 +126,7 @@ describe("Whish order creation", () => {
   });
   it("uses the permanent QR with the exact order total and rejects unverified setup", async () => {
     expect((await POST(request({ fulfillmentMethod: "DELIVERY", governorate: "BEIRUT", area: "Hamra", detailedAddress: "Test Street, building 4" }))).status).toBe(201);
-    expect(saved.snapshot.amountCents).toBe(1300); expect(saved.snapshot.imageUrl).toBe("https://assets.example.test/whish.webp");
+    expect(saved.snapshot.amountCents).toBe(900); expect(saved.snapshot.imageUrl).toBe("https://assets.example.test/whish.webp");
     saved = null; mocks.db.bookWhishSettings.findUnique.mockResolvedValueOnce({ config: emptyWhishConfig() });
     expect((await POST(request())).status).toBe(409);
     expect(mocks.db.bookOrder.create).toHaveBeenCalledTimes(1);

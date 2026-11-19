@@ -1,3 +1,4 @@
+import { bookPriceLines } from "./contribution";
 import { renderNotification, sendTransactionalEmail } from "@/lib/email";
 
 type OrderStatus = "CONFIRMED" | "PREPARING" | "READY" | "DISPATCHED" | "COMPLETED" | "CANCELLED";
@@ -6,7 +7,7 @@ type BookOrderEmail = {
   to: string;
   locale: string;
   reference: string;
-  amountCents: number;
+  amountCents: number; contributionCents?: number; deliveryFeeCents?: number;
   fulfillmentMethod: string;
   selectionMode: "CUSTOM" | "LEE_CHOICE";
   requestedBookCount: number;
@@ -49,7 +50,7 @@ export async function sendBookOrderCustomerEmail(input: BookOrderEmail) {
     html: renderNotification(heading, intro, [
       { label: ar ? "رقم الطلب" : "Order reference", value: input.reference },
       { label: ar ? "الكتب المطلوبة" : "Books ordered", value: formatBookOrderSummary(input) },
-      { label: ar ? "المبلغ" : "Total", value: `${(input.amountCents / 100).toFixed(2)} USD` },
+      ...bookPriceLines({ priceCents: input.amountCents, contributionCents: input.contributionCents, deliveryFeeCents: input.deliveryFeeCents }, input.locale),
       { label: ar ? "طريقة الاستلام" : "Fulfilment", value: fulfillment },
     ], undefined, {
       direction: ar ? "rtl" : "ltr",

@@ -57,7 +57,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     });
     if (order.customerEmail) await sendWhishOrderEmail({
       to: order.customerEmail, locale: order.locale, reference: order.reference,
-      amountCents: order.priceCents, kind: input.action, note: input.note, method: order.paymentMethod === "BANK_AUDI" ? "BANK_AUDI" : "WHISH",
+      amountCents: order.priceCents, contributionCents: order.contributionCents, deliveryFeeCents: order.deliveryFeeCents, kind: input.action, note: input.note, method: order.paymentMethod === "BANK_AUDI" ? "BANK_AUDI" : "WHISH",
       orderClosed: order.status === "CANCELLED",
       bookSummary: formatBookOrderSummary({
         locale: order.locale, selectionMode: order.selectionMode,

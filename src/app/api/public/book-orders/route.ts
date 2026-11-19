@@ -1,3 +1,4 @@
+import { bookPriceLines } from "@/lib/book-orders/contribution";
 import { liveWhishEnabled } from '@/lib/whish-pay/client';
 import { createLiveWhishBookOrder } from '@/lib/whish-pay/live-book-order';
 import { getPaymentMethods, methodAllowed } from '@/lib/payment-methods';
@@ -62,7 +63,7 @@ export async function POST(request: NextRequest) {
     const packageKey = input.package as BookPackageKey;
     const pack = BOOK_PACKAGES[packageKey];
     const delivery = deliveryFeeCents(packageKey, input.fulfillmentMethod);
-    const total = pack.priceCents + delivery;
+    const total = pack.priceCents + delivery + (input.contributionCents ?? 0);
     const config = input.paymentMethod === "WHISH" ? await getWhishConfig() : null;
     const snapshot = isWhishTest ? whishSnapshot(total) : config ? makeSnapshot(config, total) : isCardTest ? cardSnapshot(total) : null;
     if (manual && !snapshot) return privateJson({ error: "This payment method is currently unavailable. Please choose cash or try again later." }, 409);
@@ -113,13 +114,13 @@ export async function POST(request: NextRequest) {
           data: {
             reference: isSandbox ? (isWhishTest ? 'LEE-TEST-WHISH-' : 'LEE-TEST-') + crypto.randomUUID().replaceAll("-", "").toUpperCase() : orderReference(), locale: input.locale, package: packageKey, purpose: input.purpose,
             selectionMode: input.selectionMode, requestedBookCount: pack.totalBooks,
-            priceCents: total, deliveryFeeCents: delivery, currency: "USD",
+            priceCents: total, deliveryFeeCents: delivery, contributionCents: input.contributionCents ?? 0, currency: "USD",
             customerName: input.customerName, customerPhone: input.customerPhone, customerEmail: input.customerEmail || null,
             fulfillmentMethod: input.fulfillmentMethod, governorate: input.governorate || null,
             area: input.area || null, detailedAddress: input.detailedAddress || null,
             recipientName: input.recipientName || null, recipientPhone: input.recipientPhone || null,
             giftMessage: input.giftMessage || null, showSenderName: input.showSenderName,
-            paymentMethod: input.paymentMethod, termsAccepted: input.termsAccepted, consentTextVersion: "book-order-v2",
+            paymentMethod: input.paymentMethod, termsAccepted: input.termsAccepted, consentTextVersion: "book-order-v3-contribution",
             items: input.selectedBookIds.length ? { create: input.selectedBookIds.map((inventoryItemId, i) => ({ inventoryItemId, editionId: input.selectedEditions.find((item) => item.bookId === inventoryItemId)?.editionId, donorAllocationId: donorAllocationIds.get(inventoryItemId), isFreeExtra: isFreeExtraIndex(packageKey, i) })) } : undefined,
             ...(snapshot && hash ? { whishPayment: { create: {
               accessTokenHash: hash, requestHash: fingerprint, snapshot: snapshot as unknown as Prisma.InputJsonValue,
@@ -148,13 +149,13 @@ export async function POST(request: NextRequest) {
         { label: "Recipient", value: input.recipientName }, { label: "Recipient phone", value: input.recipientPhone },
         { label: "Delivery address", value: [input.governorate, input.area, input.detailedAddress].filter(Boolean).join(", ") },
         { label: "Gift message", value: input.giftMessage }, { label: "Show sender name", value: input.showSenderName ? "Yes" : "No" },
-        { label: "Books", value: String(pack.totalBooks) }, { label: "Total including delivery", value: "USD " + total / 100 },
+        { label: "Books", value: String(pack.totalBooks) }, ...bookPriceLines({ priceCents: total, contributionCents: input.contributionCents ?? 0, deliveryFeeCents: delivery }, "en"),
         { label: "Payment", value: input.paymentMethod }, { label: "Fulfilment", value: input.fulfillmentMethod },
       ]),
     }), ...(input.customerEmail ? [privatePath
       ? sendWhishOrderEmail({
           to: input.customerEmail, locale: input.locale, reference: order.reference,
-          amountCents: total, kind: "CREATED", privatePath, method: input.paymentMethod === "BANK_AUDI" ? "BANK_AUDI" : "WHISH",
+          amountCents: total, contributionCents: input.contributionCents ?? 0, deliveryFeeCents: delivery, kind: "CREATED", privatePath, method: input.paymentMethod === "BANK_AUDI" ? "BANK_AUDI" : "WHISH",
           bookSummary: formatBookOrderSummary({
             locale: input.locale, selectionMode: input.selectionMode,
             requestedBookCount: pack.totalBooks, bookTitles: selectedTitles,
@@ -162,7 +163,7 @@ export async function POST(request: NextRequest) {
         })
       : sendBookOrderCustomerEmail({
           to: input.customerEmail, locale: input.locale, reference: order.reference,
-          amountCents: total, fulfillmentMethod: input.fulfillmentMethod,
+          amountCents: total, contributionCents: input.contributionCents ?? 0, deliveryFeeCents: delivery, fulfillmentMethod: input.fulfillmentMethod,
           selectionMode: input.selectionMode, requestedBookCount: pack.totalBooks,
           bookTitles: selectedTitles,
         })] : [])]);

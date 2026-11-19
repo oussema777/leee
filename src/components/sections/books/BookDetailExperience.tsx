@@ -1,6 +1,9 @@
 "use client";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import { BookContribution } from '@/components/books/BookContribution';
+import { BookPriceBreakdown } from '@/components/books/BookPriceBreakdown';
+import { contributionCopy, parseContribution } from '@/lib/book-orders/contribution';
 import { PaymentLoading } from "./PaymentLoading";
 import { LebanonCityInput } from "@/components/books/LebanonCityInput";
 import { AnimatePresence, motion } from "framer-motion";
@@ -250,6 +253,10 @@ export function BookDetailExperience({ book, books, locale }: {
     const [query, setQuery] = useState("");
     const [fulfillment, setFulfillment] = useState<"DELIVERY" | "PICKUP">("DELIVERY");
     const [consent, setConsent] = useState(false);
+    const [contributionChoice, setContributionChoice] = useState<number | 'custom'>(0);
+    const [customContribution, setCustomContribution] = useState('');
+    const contributionCents = contributionChoice === 'custom' ? parseContribution(customContribution) : contributionChoice;
+    const ct = contributionCopy[isArabic ? 'ar' : 'en'];
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState("");
     const [reference, setReference] = useState("");
@@ -268,6 +275,37 @@ export function BookDetailExperience({ book, books, locale }: {
     const paymentAttempt = useRef<{ fingerprint: string; token: string } | null>(null);
     const checkoutDraft = useRef<Record<string, string>>({});
     const submitLock = useRef(false);
+    const dialogRef = useRef<HTMLElement>(null);
+    const dialogScroll = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (!open) return;
+        const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const outside = new Map<HTMLElement, boolean>();
+        let branch: HTMLElement | null = dialog.parentElement;
+        while (branch && branch !== document.body) {
+            for (const sibling of Array.from(branch.parentElement?.children || [])) {
+                if (sibling !== branch && sibling instanceof HTMLElement) { outside.set(sibling, sibling.inert); sibling.inert = true; }
+            }
+            branch = branch.parentElement;
+        }
+        dialog.focus({ preventScroll: true });
+        const trap = (event: KeyboardEvent) => {
+            if (event.key !== 'Tab') return;
+            const elements = Array.from(dialog.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]'))
+                .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length > 0);
+            const first = elements[0], last = elements.at(-1);
+            if (!first) { event.preventDefault(); dialog.focus(); }
+            else if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) { event.preventDefault(); last?.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        };
+        dialog.addEventListener('keydown', trap);
+        return () => { dialog.removeEventListener('keydown', trap); outside.forEach((value, el) => { el.inert = value; }); previousFocus?.focus({ preventScroll: true }); };
+    }, [open]);
+    useEffect(() => {
+        if (open) { dialogScroll.current?.scrollTo({ top: 0 }); dialogRef.current?.focus({ preventScroll: true }); }
+    }, [open, step]);
     useEffect(() => {
         try {
             const href = localStorage.getItem("book-last-manual-payment") || localStorage.getItem("book-whish-last-payment") || "";
@@ -307,7 +345,7 @@ export function BookDetailExperience({ book, books, locale }: {
     const remaining = activePackage ? Math.max(0, activePackage.totalBooks - selectedIds.length) : 0;
     const isDeliveryOrder = purpose === "GIFT" || (purpose === "SELF" && fulfillment === "DELIVERY");
     const checkoutDeliveryFee = activePackage && isDeliveryOrder ? deliveryFeeCents(packageKey, "DELIVERY") : 0;
-    const checkoutTotal = (activePackage?.priceCents || 0) + checkoutDeliveryFee;
+    const checkoutTotal = (activePackage?.priceCents || 0) + checkoutDeliveryFee + (contributionCents ?? 0);
     const filteredBooks = useMemo(() => {
         const normalized = query.trim().toLocaleLowerCase(locale);
         return books.filter((item) => {
@@ -319,6 +357,7 @@ export function BookDetailExperience({ book, books, locale }: {
     function resetAndOpen() {
         setChosenPayment("CASH"); setPaymentHref(""); setConsent(false);
         checkoutDraft.current = {}; paymentAttempt.current = null;
+        setContributionChoice(0); setCustomContribution(''); setFulfillment('DELIVERY');
         setStep("package");
         setPackageKey("SINGLE");
         setPurpose(null);
@@ -352,6 +391,7 @@ export function BookDetailExperience({ book, books, locale }: {
     }
     async function submitOrder(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (contributionCents === null) { setError(ct.error); return; }
         if (!packageKey || !purpose || !consent || submitLock.current || !availablePaymentMethods.includes(chosenPayment)) return;
         const isLeeChoice = purpose === "DONATION" && selectionMode === "LEE_CHOICE";
         if (!isLeeChoice && selectedBooks.some((item) => !selectedEditionIds[item.id])) {
@@ -374,6 +414,7 @@ export function BookDetailExperience({ book, books, locale }: {
                 giftMessage: data.get("giftMessage"), showSenderName: data.get("showSenderName") === "on",
                 paymentMethod: chosenPayment !== "CASH" ? chosenPayment : purpose === "SELF" ? "CASH_ON_DELIVERY" : "CASH_ARRANGEMENT",
                 termsAccepted: consent, website: data.get("website"),
+                ...(contributionCents > 0 ? { contributionCents } : {}),
             };
             if (chosenPayment !== "CASH") {
                 const fingerprint = JSON.stringify(payload);
@@ -486,7 +527,7 @@ export function BookDetailExperience({ book, books, locale }: {
       <AnimatePresence>
         {open && <motion.div className="fixed inset-0 z-[100] flex items-end justify-center bg-accent-navy/70 p-0 backdrop-blur-sm md:items-center md:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget && !submitting)
             setOpen(false); }}>
-          <motion.section role="dialog" aria-modal="true" aria-label={t.checkoutTitle} className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[2rem] bg-accent-ice shadow-2xl md:rounded-[2rem]" initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: "spring", stiffness: 320, damping: 30 }}>
+          <motion.section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t.checkoutTitle} className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[2rem] bg-accent-ice shadow-2xl outline-none md:rounded-[2rem]" initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: "spring", stiffness: 320, damping: 30 }}>
             <header className="flex items-center justify-between border-b border-surface-tertiary bg-white px-5 py-4 md:px-7">
 <div className="flex items-center gap-4">
 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-blue-light text-brand-blue-deeper">
@@ -500,7 +541,7 @@ export function BookDetailExperience({ book, books, locale }: {
 </button>
 </header>
 
-            <div className="overflow-y-auto p-5 md:p-8">
+            <div ref={dialogScroll} className="overflow-y-auto p-5 md:p-8">
               <AnimatePresence mode="wait" initial={false}>
                 {step === "package" && <motion.div key="package" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
 <h2 className="font-serif text-3xl text-accent-navy md:text-4xl">{t.packageTitle}</h2>
@@ -647,6 +688,7 @@ export function BookDetailExperience({ book, books, locale }: {
 </div>
 </section>}
 
+<BookContribution locale={locale} choice={contributionChoice} custom={customContribution} onChoice={setContributionChoice} onCustom={setCustomContribution} />
 </div>
 <aside className="contents lg:block lg:sticky lg:top-0 lg:self-start">
 <div className="order-first rounded-2xl bg-accent-navy p-5 text-white lg:order-none">
@@ -665,9 +707,12 @@ export function BookDetailExperience({ book, books, locale }: {
 <span className="text-white/70">{t.deliveryFee}</span>
 {checkoutDeliveryFee > 0 ? <strong>${checkoutDeliveryFee / 100}</strong> : <span className="flex items-center gap-2"><span className="text-white/45 line-through">${DELIVERY_FEE_CENTS / 100}</span><strong className="text-emerald-300">{t.free}</strong></span>}
 </div>}
+<div className="flex items-center justify-between gap-3 border-b border-white/15 py-4 text-sm">
+<span className="text-white/80">{ct.line}</span><strong data-testid="contribution-summary"><bdi>{contributionCents === null ? '—' : `$${(contributionCents / 100).toFixed(2)}`}</bdi></strong>
+</div>
 <div className="flex items-center justify-between border-b border-white/15 py-4">
 <strong>{t.total}</strong>
-<strong className="text-2xl">${checkoutTotal / 100}</strong>
+<strong data-testid="checkout-total" aria-live="polite" aria-atomic="true" className="text-2xl"><bdi>{contributionCents === null ? '—' : `$${(checkoutTotal / 100).toFixed(2)}`}</bdi></strong>
 </div>
 <div className="mt-5 flex -space-x-2 rtl:space-x-reverse">{selectionMode === "LEE_CHOICE" ? <div className="flex h-12 items-center gap-2 rounded-xl bg-white/10 px-3 text-xs">
 <Sparkles className="h-4 w-4 text-brand-blue-light"/>{t.leeChoose}</div> : selectedBooks.slice(0, 6).map((item) => <div key={item.id} className="relative h-12 w-9 overflow-hidden rounded-md bg-white/10 ring-2 ring-accent-navy">{item.coverImageUrl && <Image unoptimized src={item.coverImageUrl} alt="" fill sizes="36px" className="object-cover"/>}</div>)}</div>
@@ -690,7 +735,7 @@ return <label key={method} aria-disabled={unavailable || undefined} className={`
 </div>
 <div className="order-last lg:order-none">
 <label className="mt-4 flex items-start gap-3 rounded-xl bg-white p-4 text-sm leading-6 text-text-secondary">
-<input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-1 h-4 w-4 shrink-0 accent-brand-blue"/><span>{t.consent}<span aria-hidden="true" className="ms-1 font-bold text-red-600">*</span><span className="sr-only">{isArabic ? " (مطلوب)" : " (required)"}</span></span></label>{error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}<button type="submit" disabled={!consent || submitting || !availablePaymentMethods.includes(chosenPayment)} className="mt-4 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-brand-blue px-5 py-3 font-bold text-white shadow-lg transition hover:bg-brand-blue-dark disabled:opacity-50">{submitting ? t.placing : chosenPayment === "WHISH" ? (isArabic ? "تابع للدفع عبر Whish" : "Continue to Whish payment") : chosenPayment === "BANK_AUDI" ? (isArabic ? "تابع للدفع بالبطاقة" : "Continue to card payment") : t.placeOrder}{!submitting && <ArrowRight className="h-4 w-4 rtl:rotate-180"/>}</button>
+<input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-1 h-4 w-4 shrink-0 accent-brand-blue"/><span>{t.consent}<span aria-hidden="true" className="ms-1 font-bold text-red-600">*</span><span className="sr-only">{isArabic ? " (مطلوب)" : " (required)"}</span></span></label>{error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}<button type="submit" disabled={!consent || submitting || contributionCents === null || !availablePaymentMethods.includes(chosenPayment)} className="mt-4 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-brand-blue px-5 py-3 font-bold text-white shadow-lg transition hover:bg-brand-blue-dark disabled:opacity-50">{submitting ? t.placing : chosenPayment === "WHISH" ? (isArabic ? "تابع للدفع عبر Whish" : "Continue to Whish payment") : chosenPayment === "BANK_AUDI" ? (isArabic ? "تابع للدفع بالبطاقة" : "Continue to card payment") : t.placeOrder}{!submitting && contributionCents !== null && <bdi className="ms-1"> · ${(checkoutTotal / 100).toFixed(2)}</bdi>}</button>
 <button type="button" onClick={() => setStep(activePackage.totalBooks > 1 && selectionMode === "CUSTOM" ? "books" : "purpose")} className="mt-2 w-full px-3 py-2 text-sm font-bold text-text-secondary">{t.back}</button>
 </div>
 </aside>
@@ -709,6 +754,7 @@ return <label key={method} aria-disabled={unavailable || undefined} className={`
 <span className="text-xs font-bold uppercase tracking-wider text-text-muted">{t.reference}</span>
 <strong className="mt-2 block text-xl tracking-wide text-accent-navy">{reference}</strong>
 </div>
+<div className="mx-auto mt-5 max-w-sm rounded-2xl bg-white p-5 text-start text-accent-navy"><BookPriceBreakdown locale={locale} order={{ priceCents: checkoutTotal, deliveryFeeCents: checkoutDeliveryFee, contributionCents: contributionCents ?? 0 }} /></div>
 <button type="button" onClick={() => setOpen(false)} className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-xl bg-accent-navy px-6 py-3 font-bold text-white hover:bg-brand-blue-deeper">{t.keepBrowsing}<BookOpen className="h-4 w-4"/>
 </button>
 </motion.div>}

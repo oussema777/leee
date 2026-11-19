@@ -10,7 +10,7 @@ const providers = [
     env: { CYBERSOURCE_LIVE_ORDER_CREATION_ENABLED: 'true', CYBERSOURCE_LIVE_MERCHANT_ID: 'test-merchant' }, identity: { merchantId: 'test-merchant' } },
 ];
 const packages = [
-  ['SINGLE', 1, 900, 0], ['FIVE', 5, 4500, 0], ['TEN_PLUS_ONE', 11, 9000, 1], ['TWENTY_PLUS_TWO', 22, 18000, 2],
+  ['SINGLE', 1, 500, 0], ['FIVE', 5, 2500, 0], ['TEN_PLUS_ONE', 11, 5000, 1], ['TWENTY_PLUS_TWO', 22, 10000, 2],
 ] as const;
 function fixture(method: string, pack: string, count: number, fulfillment: string) {
   const ids = Array.from({ length: count }, (_, i) => `book-${i}`);
@@ -40,6 +40,12 @@ for (const provider of providers) describe(`${provider.name} physical book repri
     expect(saved).toMatchObject({ priceCents: subtotal + delivery, deliveryFeeCents: delivery, requestedBookCount: count });
     expect(saved.whishPayment.create.snapshot.amountCents).toBe(subtotal + delivery);
     expect(saved.items.create.filter((item: { isFreeExtra: boolean }) => item.isFreeExtra)).toHaveLength(extras);
+  });
+  it.each([0, 1, 200, 500, 1000, 525, 100000])('includes a %s cent contribution in the saved order and payment', async contributionCents => {
+    const { tx, db, input } = fixture(provider.method, 'SINGLE', 1, 'DELIVERY');
+    const result = await provider.create(db, { ...input, contributionCents }, provider.env);
+    expect(result.amountCents).toBe(900 + contributionCents);
+    expect(tx.bookOrder.create.mock.calls[0][0].data).toMatchObject({ priceCents: 900 + contributionCents, deliveryFeeCents: 400, contributionCents, whishPayment: { create: { snapshot: { amountCents: 900 + contributionCents } } } });
   });
   it('resumes a previously saved $5 order without repricing or reserving stock again', async () => {
     const { tx, db, input } = fixture(provider.method, 'SINGLE', 1, 'PICKUP');

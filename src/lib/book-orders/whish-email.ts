@@ -1,7 +1,8 @@
+import { bookPriceLines } from "./contribution";
 import { renderNotification, sendTransactionalEmail } from "@/lib/email";
 
 type OrderEmail = {
-  to: string; locale: string; reference: string; amountCents: number;
+  to: string; locale: string; reference: string; amountCents: number; contributionCents?: number; deliveryFeeCents?: number;
   kind: "CREATED" | "VERIFY" | "REQUEST_CORRECTION" | "REFUND";
   privatePath?: string; note?: string; orderClosed?: boolean; bookSummary?: string;
   method?: "WHISH" | "BANK_AUDI";
@@ -36,7 +37,7 @@ export async function sendWhishOrderEmail(input: OrderEmail) {
     html: renderNotification(heading, intro, [
       { label: ar ? "رقم الطلب" : "Order reference", value: input.reference },
       { label: ar ? "الكتب المطلوبة" : "Books ordered", value: input.bookSummary },
-      { label: ar ? "المبلغ" : "Amount", value: `${(input.amountCents / 100).toFixed(2)} USD` },
+      ...bookPriceLines({ priceCents: input.amountCents, contributionCents: input.contributionCents, deliveryFeeCents: input.deliveryFeeCents }, input.locale),
       { label: ar ? "ملاحظة من LEE" : "Note from LEE", value: input.note },
       ...(input.privatePath ? [{ label: ar ? "رابط خاص" : "Private link", value: ar ? "احتفظ بهذا الرابط. يمكن لمن يملكه الوصول إلى صفحة الدفع." : "Keep this link safe. Anyone with it can access your payment page." }] : []),
     ], { href: url, label: input.privatePath ? (ar ? "افتح صفحة الدفع" : "Open my payment page") : (ar ? "تواصل مع LEE" : "Contact LEE") }, {

@@ -1,4 +1,5 @@
 "use client";
+import { BookPriceBreakdown } from "@/components/books/BookPriceBreakdown";
 import { CustomerCardCheckout } from "@/components/books/CustomerCardCheckout";
 import { WhishHostedCheckout } from '@/components/books/WhishHostedCheckout';
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
@@ -172,8 +173,9 @@ export function WhishPaymentPage({ reference, locale }: { reference: string; loc
   const currentStage = !reportable ? 3 : expired || payment?.state === "CHANGES_REQUESTED" ? 2 : stage;
   const heading = !payment ? t.title : payment.state === "VERIFIED" ? closed ? t.closed : t.verified : payment.state === "UNDER_REVIEW" ? t.review : payment.state === "REFUNDED" ? t.refunded : payment.state === "CANCELLED" ? t.closed : expired ? t.expired : payment.state === "CHANGES_REQUESTED" ? t.correction : t.title;
   const body = !payment ? "" : payment.state === "VERIFIED" ? closed ? t.closedPaid : t.verifiedBody : payment.state === "UNDER_REVIEW" ? t.reviewBody : payment.state === "REFUNDED" ? t.refundedBody : expired ? t.expiredBody : payment.state === "CHANGES_REQUESTED" ? t.correctionBody : t.intro;
-  if (payment?.whishCheckout) return <WhishHostedCheckout live={payment.liveWhish} endpoint={'/api/public/book-orders/' + encodeURIComponent(reference) + (payment.liveWhish ? '/whish-live' : '/whish-pay')} token={token} reference={reference} amountCents={payment.amountCents} locale={locale} />;
-  if (payment?.cardCheckout) return <div className="bg-accent-ice px-4 py-12"><CustomerCardCheckout live={payment.liveCard} endpoint={"/api/public/book-orders/" + encodeURIComponent(reference) + (payment.liveCard ? "/live-card" : "/card")} token={token} reference={reference} amountCents={payment.amountCents} locale={locale} /></div>;
+  const priceBreakdown = payment && <div className={`mx-auto mb-6 rounded-2xl border border-surface-tertiary bg-white p-5 text-accent-navy ${payment.cardCheckout ? 'max-w-3xl' : 'max-w-xl'}`}><BookPriceBreakdown locale={locale} order={{ priceCents: payment.amountCents, contributionCents: payment.contributionCents, deliveryFeeCents: payment.deliveryFeeCents }} /></div>;
+  if (payment?.whishCheckout) return <div className="bg-accent-ice px-4 py-8">{priceBreakdown}<WhishHostedCheckout live={payment.liveWhish} endpoint={'/api/public/book-orders/' + encodeURIComponent(reference) + (payment.liveWhish ? '/whish-live' : '/whish-pay')} token={token} reference={reference} amountCents={payment.amountCents} locale={locale} /></div>;
+  if (payment?.cardCheckout) return <div className="bg-accent-ice px-4 py-12">{priceBreakdown}<CustomerCardCheckout live={payment.liveCard} endpoint={"/api/public/book-orders/" + encodeURIComponent(reference) + (payment.liveCard ? "/live-card" : "/card")} token={token} reference={reference} amountCents={payment.amountCents} locale={locale} /></div>;
   if (bankAudi && payment) return <section className="min-h-[60vh] bg-accent-ice py-12" dir={ar ? "rtl" : "ltr"}><Container className="max-w-3xl"><h1 className="text-2xl font-bold text-accent-navy">{ar ? "سجل دفع سابق" : "Previous payment record"}</h1><p className="mt-4">{ar ? "لم يعد التحويل المصرفي عبر بنك عودة متاحاً. تواصل مع فريق LEE بشأن هذا الطلب، ولا ترسل تحويلاً جديداً." : "Bank Audi bank transfers are no longer available. Contact LEE about this order; do not send a new transfer."}</p><p className="mt-4">{reference} · {payment.state}</p>{support && <a className="mt-6 inline-block text-brand-blue-deeper underline" href={support}>{ar ? "مساعدة بشأن الدفع" : "Payment support"}</a>}</Container></section>;
   return <section className="min-h-[75vh] bg-accent-ice py-6 md:py-10" dir={ar ? "rtl" : "ltr"}>
     <Container className="max-w-5xl">
@@ -185,6 +187,7 @@ export function WhishPaymentPage({ reference, locale }: { reference: string; loc
           {body && <p className="mt-3 max-w-2xl leading-7 text-text-secondary">{body}</p>}
           {payment && <p className="mt-4 text-lg font-bold text-accent-navy">{t.total}: <bdi>{payment.amountCents / 100} USD</bdi></p>}
         </header>
+        {payment && <div className="mb-7">{priceBreakdown}</div>}
         {payment && <ol aria-label={ar ? "مراحل الدفع" : "Payment progress"} className="mb-7 grid grid-cols-3 gap-2">
           {(ar ? ["الدفع", "تفاصيل العملية", payment.state === "VERIFIED" && !closed ? "تم التأكيد" : "التحقق"] : ["Pay", "Payment details", payment.state === "VERIFIED" && !closed ? "Confirmed" : "Verification"]).map((label, index) => <li key={index} aria-current={currentStage === index + 1 ? "step" : undefined} className={`flex flex-col items-center gap-2 rounded-xl border p-3 text-center text-xs font-bold sm:flex-row sm:justify-center sm:text-sm ${currentStage === index + 1 ? "border-brand-blue bg-accent-navy text-white" : "border-brand-blue/15 bg-white text-text-secondary"}`}><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current">{index + 1 < currentStage ? <CheckCircle2 className="h-4 w-4" /> : index + 1}</span>{label}</li>)}
         </ol>}

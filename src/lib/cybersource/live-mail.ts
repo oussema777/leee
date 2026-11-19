@@ -1,3 +1,4 @@
+import { bookPriceLines } from "@/lib/book-orders/contribution";
 import { z } from 'zod';
 import type { PrismaClient } from '@prisma/client';
 import { renderNotification } from '@/lib/email';
@@ -33,7 +34,7 @@ export async function prepareCardMail(db: Pick<PrismaClient, '$queryRaw' | 'book
   return cardMailSchema.parse({ from, to, subject: heading + ' - ' + order.reference,
     html: renderNotification(heading, ar ? 'تم استلام دفعتك والتحقق منها بنجاح. شكرًا لدعمك.' : 'Your card payment has been verified. Thank you for supporting The LEE Experience.', [
       { label: ar ? 'رقم الطلب' : 'Order reference', value: order.reference },
-      { label: ar ? 'المبلغ' : 'Amount paid', value: (order.priceCents / 100).toFixed(2) + ' USD' },
+      ...(book ? bookPriceLines(book, book.locale) : [{ label: ar ? 'المبلغ' : 'Amount paid', value: (order.priceCents / 100).toFixed(2) + ' USD' }]),
     ], ebook ? { href: 'https://www.theleeexperience.com/' + (ar ? 'ar' : 'en') + '/ebooks/orders/' + encodeURIComponent(ebook.id), label: ar ? 'افتح طلب كتابك' : 'Open your ebook order' } : undefined, { direction: ar ? 'rtl' : 'ltr' }),
   });
 }

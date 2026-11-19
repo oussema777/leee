@@ -38,13 +38,15 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       await lockOrder(tx, id);
       const current = await tx.bookOrder.findUnique({ where: { id }, include: { whishPayment: true, items: true } });
       if (!current) throw Error("NOT_FOUND");
+      if (current.paymentStatus === "REFUNDED" && paymentStatus !== "REFUNDED") throw Error("REFUNDED_FINAL");
+      if (current.paymentStatus !== "REFUNDED" && paymentStatus === "REFUNDED") throw Error("REFUND_REVIEW_REQUIRED");
       if (current.reference.startsWith("LEE-TEST-") && !["NEW", "CANCELLED"].includes(status)) throw Error("TEST_ORDER");
       if (current.status === "CANCELLED" && status !== "CANCELLED") throw Error("CANCELLED_FINAL");
+      if (status === "CANCELLED" && ["DISPATCHED", "COMPLETED"].includes(current.status)) throw Error("RETURN_REQUIRED");
       if (current.paymentMethod === "WHISH" || current.paymentMethod === "BANK_AUDI") {
         if (body.expectedUpdatedAt !== current.updatedAt.toISOString()) throw Error("STALE");
         if (paymentStatus !== current.paymentStatus) throw Error("PAYMENT_REVIEW_REQUIRED");
         if (!["NEW", "CANCELLED"].includes(status) && !canFulfilWhish(current.whishPayment?.state, current.paymentStatus)) throw Error("PAYMENT_REQUIRED");
-        if (status === "CANCELLED" && ["DISPATCHED", "COMPLETED"].includes(current.status)) throw Error("RETURN_REQUIRED");
       }
       let finalPaymentStatus = paymentStatus;
       if (status === "CANCELLED" && current.status !== "CANCELLED") {
@@ -72,7 +74,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         to: result.updated.customerEmail,
         locale: result.updated.locale,
         reference: result.updated.reference,
-        amountCents: result.updated.priceCents,
+        amountCents: result.updated.priceCents, contributionCents: result.updated.contributionCents, deliveryFeeCents: result.updated.deliveryFeeCents,
         fulfillmentMethod: result.updated.fulfillmentMethod,
         selectionMode: result.updated.selectionMode,
         requestedBookCount: result.updated.requestedBookCount,
@@ -88,6 +90,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json(result.updated);
   } catch (e) {
     const messages: Record<string, string> = {
+      REFUNDED_FINAL: "A recorded refund cannot be changed back to another payment status.",
+      REFUND_REVIEW_REQUIRED: "Use Record a completed refund or the provider payment review to record the full refund and its reference.",
       NOT_FOUND: "Order not found", CANCELLED_FINAL: "A cancelled order cannot be reopened.",
       TEST_ORDER: "This is a sandbox test order. It cannot be confirmed for physical fulfilment, dispatched or completed.",
       STALE: "This order has changed. Reload before saving.",

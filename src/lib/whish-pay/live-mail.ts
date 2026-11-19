@@ -1,3 +1,4 @@
+import { bookPriceLines } from "@/lib/book-orders/contribution";
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { lock } from '@/lib/ebooks/server';
@@ -33,7 +34,7 @@ export async function drainWhishLiveMail() {
             const ar = order.locale === 'ar';
             const subject = claimed.event === 'CONFIRMED' ? (ar ? 'تم تأكيد الدفع' : 'Payment confirmed') : claimed.event === 'REFUNDED' ? (ar ? 'تم تأكيد استرداد المبلغ' : 'Refund confirmed') : (ar ? 'دفعتك قيد المراجعة' : 'Your payment is under review');
             const intro = claimed.event === 'CONFIRMED' ? (ar ? 'أكدت Whish دفعتك. سنتواصل معك لترتيب طلبك.' : 'Whish confirmed your payment. We will contact you to arrange your order.') : claimed.event === 'REFUNDED' ? (ar ? 'أكدت Whish استرداد المبلغ.' : 'Whish confirmed your refund.') : (ar ? 'لا تدفع مرة أخرى. تواصل معنا مع ذكر رقم الطلب.' : 'Please do not pay again. Contact us with your order reference.');
-            await deliver(order.customerEmail, subject, renderNotification(subject, intro, [{ label: ar ? 'رقم الطلب' : 'Order', value: order.reference }], { href: `https://www.theleeexperience.com/${ar ? 'ar' : 'en'}/contact`, label: ar ? 'تواصل معنا' : 'Contact LEE' }, { direction: ar ? 'rtl' : 'ltr' }), row.id + ':customer');
+            await deliver(order.customerEmail, subject, renderNotification(subject, intro, [{ label: ar ? 'رقم الطلب' : 'Order', value: order.reference }, ...bookPriceLines(order, order.locale)], { href: `https://www.theleeexperience.com/${ar ? 'ar' : 'en'}/contact`, label: ar ? 'تواصل معنا' : 'Contact LEE' }, { direction: ar ? 'rtl' : 'ltr' }), row.id + ':customer');
           }
         }
       }

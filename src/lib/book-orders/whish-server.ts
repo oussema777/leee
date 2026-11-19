@@ -115,7 +115,7 @@ export async function paymentSummary(p: BookWhishPayment & { order: BookOrder })
   return {
     whishCheckout: isHostedWhish(p.snapshot), liveWhish: isLiveWhish(p.snapshot),
     cardCheckout: bankAudi && (isCardSnapshot(p.snapshot) || isLiveCardSnapshot(p.snapshot)), liveCard: bankAudi && isLiveCardSnapshot(p.snapshot), reference: p.order.reference, method: p.order.paymentMethod, state: p.state, orderStatus: p.order.status,
-    amountCents: p.order.priceCents, currency: p.order.currency,
+    amountCents: p.order.priceCents, contributionCents: p.order.contributionCents ?? 0, deliveryFeeCents: p.order.deliveryFeeCents ?? 0, currency: p.order.currency,
     selectionMode: p.order.selectionMode,
     books: items.map(item => ({ ...item.inventoryItem, coverImageUrl: item.edition?.coverImageUrl || item.inventoryItem.coverImageUrl, editionLabel: item.edition?.label || null, editionYear: item.edition?.publicationYear || null, isFreeExtra: item.isFreeExtra })),
     bookCount: p.order.requestedBookCount, fulfillmentMethod: p.order.fulfillmentMethod,
