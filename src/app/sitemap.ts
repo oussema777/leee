@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
+import { torCalls } from "@/lib/terms-of-reference";
 import { demoPosts } from "@/components/sections/blog/blogData";
 import { demoEvents } from "@/components/sections/events/eventsData";
 import { demoEpisodes } from "@/components/sections/podcast/podcastData";
@@ -52,6 +53,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...localized("media/podcast", 0.8, "monthly"),
     // Get-involved pages
     ...localized("get-involved", 0.7, "monthly"),
+    ...localized("terms-of-reference", 0.8, "weekly"),
+    ...torCalls.flatMap(call => localized(`terms-of-reference/${call.slug}`, 0.7, "weekly")),
     ...localized("get-involved/entrepreneur", 0.7, "monthly"),
     ...localized("get-involved/partner", 0.7, "monthly"),
     ...localized("get-involved/expert", 0.7, "monthly"),

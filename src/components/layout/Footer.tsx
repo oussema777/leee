@@ -62,6 +62,7 @@ export function Footer({ phone, email, address }: FooterProps = {}) {
               <FooterLink href="/impact">{locale === "ar" ? "الأثر" : "Impact"}</FooterLink>
               <FooterLink href="/zowada">{locale === "ar" ? "زوادة" : "Zowada"}</FooterLink>
               <FooterLink href="/get-involved">{locale === "ar" ? "شارك" : "Get Involved"}</FooterLink>
+              <FooterLink href="/terms-of-reference">{locale === "ar" ? "الشروط المرجعية" : "Terms of Reference"}</FooterLink>
               <FooterLink href="/media/events">{t("nav.events")}</FooterLink>
               <FooterLink href="/media/blog">{locale === "ar" ? "المدونة" : "Blog"}</FooterLink>
             </ul>

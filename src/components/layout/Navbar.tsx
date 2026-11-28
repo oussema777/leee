@@ -59,6 +59,7 @@ export function Navbar() {
         { label: locale === "ar" ? "رواد الأعمال" : "Entrepreneurs", href: "/get-involved/entrepreneur" },
         { label: locale === "ar" ? "كن شريكاً معنا" : "Partner with us", href: "/get-involved/partner" },
         { label: locale === "ar" ? "الخبراء" : "Experts", href: "/get-involved/expert" },
+        { label: locale === "ar" ? "الشروط المرجعية" : "Terms of Reference", href: "/terms-of-reference" },
         { label: locale === "ar" ? "المناصرة" : "Advocates", href: "/get-involved/advocate" },
         { label: locale === "ar" ? "شارك قصتك" : "Share Your Story", href: "/get-involved/share-your-story" },
         { label: locale === "ar" ? "تبرّع بالكتب" : "Donate Books", href: "/book-restore" },
