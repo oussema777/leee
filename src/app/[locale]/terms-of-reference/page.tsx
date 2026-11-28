@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { ArrowDown, ArrowRight, CalendarDays, Clock3 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { buildPageMetadata } from "@/lib/metadata";
@@ -11,27 +10,27 @@ const text = {
   en: {
     title: "Terms of Reference",
     seoTitle: "Terms of Reference and Consultancy Opportunities",
-    intro: "Explore consultancy opportunities with The LEE Experience. Read the scope of work, check the requirements and find out how to submit a proposal.",
+    description: "Explore consultancy opportunities with The LEE Experience. Read the scope of work, check the requirements and find out how to submit a proposal.",
+    intro: "Find consultancy opportunities with The LEE Experience and see how to apply.",
     jump: "Browse opportunities", open: "Open calls", closed: "Past calls",
     empty: "There are currently no open calls. New opportunities will appear here.",
     read: "Read terms of reference", due: "Deadline", days: "working days",
-    photo: "Two participants in conversation during a LEE mentoring session",
   },
   ar: {
     title: "الشروط المرجعية",
     seoTitle: "الشروط المرجعية والفرص الاستشارية",
-    intro: "اكتشف الفرص الاستشارية لدى The LEE Experience. اطّلع على نطاق العمل ومتطلبات كل مهمة وطريقة تقديم عرضك.",
+    description: "اكتشف الفرص الاستشارية لدى The LEE Experience. اطّلع على نطاق العمل ومتطلبات كل مهمة وطريقة تقديم عرضك.",
+    intro: "تعرّف على الفرص الاستشارية لدى The LEE Experience وطريقة التقديم.",
     jump: "تصفّح الفرص", open: "فرص مفتوحة", closed: "فرص سابقة",
     empty: "لا توجد فرص مفتوحة حالياً. ستُضاف الفرص الجديدة هنا عند الإعلان عنها.",
     read: "اقرأ الشروط المرجعية", due: "آخر موعد", days: "يوم عمل",
-    photo: "مشاركان يتحدثان خلال جلسة توجيه لدى The LEE Experience",
   },
 };
 
 export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
   return buildPageMetadata({
-    title: text[locale].seoTitle, description: text[locale].intro, locale,
+    title: text[locale].seoTitle, description: text[locale].description, locale,
     path: "terms-of-reference", ogImage: `/images/tor/tor-cover-${locale}.jpg`,
   });
 }
@@ -80,12 +79,9 @@ export default async function TorHub({ params }: Props) {
     <div className={styles.page}>
       <header className={styles.hero}>
         <div className={styles.heroInner}>
-          <div className={styles.heroCopy}>
-            <h1>{t.title}</h1>
-            <p>{t.intro}</p>
-            <a className={styles.heroButton} href="#opportunities">{t.jump}<ArrowDown aria-hidden="true" /></a>
-          </div>
-          <div className={styles.photo}><Image src="/images/mentoring-session.jpg" alt={t.photo} fill priority sizes="(max-width: 760px) 100vw, 46vw" /></div>
+          <h1>{t.title}</h1>
+          <p>{t.intro}</p>
+          <a className={styles.heroButton} href="#opportunities">{t.jump}<ArrowDown aria-hidden="true" /></a>
         </div>
       </header>
       <div id="opportunities" className={styles.directory}>

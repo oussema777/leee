@@ -10,13 +10,9 @@
 :global([dir="rtl"]) .page :is(h1, h2, h3, h4) { font-family: var(--font-arabic); font-weight: 700; line-height: 1.55; letter-spacing: 0; }
 .hero, .detailHero { background: #193955; color: white; }
 .heroInner, .detailInner, .directory, .detailBody { max-width: 1200px; margin-inline: auto; }
-.heroInner { display: grid; grid-template-columns: 1.12fr 1fr; }
-.heroCopy, .detailInner { padding: clamp(40px, 5.5vw, 84px) clamp(22px, 4.1vw, 62px); }
-.heroCopy { align-self: center; }
-.hero h1, .detailHero h1 { font-size: clamp(2.85rem, 5.5vw, 5.45rem); line-height: 1.04; letter-spacing: -.045em; }
-.heroCopy p, .lead { font-size: clamp(1.02rem, 1.5vw, 1.23rem); line-height: 1.6; max-width: 52ch; color: #e7f0f6; margin: 20px 0 25px; }
-.photo { position: relative; min-height: 300px; overflow: hidden; border-inline-start: 5px solid #71a8d7; }
-.photo img { object-fit: cover; object-position: 50% 45%; }
+.heroInner { padding: clamp(24px, 3vw, 40px) clamp(20px, 4vw, 60px); }
+.hero h1 { font-size: clamp(2.25rem, 4vw, 3.5rem); line-height: 1.12; letter-spacing: -.035em; }
+.heroInner p { margin: 8px 0 16px; font-size: 1.05rem; line-height: 1.6; color: #e7f0f6; }
 .heroButton, .button, .cardLink { display: inline-flex; justify-content: center; align-items: center; gap: 12px; font-weight: 600; min-height: 45px; padding: 10px 18px; border-radius: 5px; text-decoration: none; }
 .heroButton { color: #173650; background: #fff; }
 .heroButton:hover { background: #deecf6; }
@@ -45,11 +41,11 @@
 .cardLink { margin-top: 15px; font-size: .94rem; }
 .directory .archive { margin-top: 50px; }
 .empty { margin-top: 14px; }
-.detailInner { padding-block: 31px 48px; }
+.detailInner { padding: 31px clamp(22px, 4.1vw, 62px) 48px; }
 .back { display: inline-flex; align-items: center; gap: 9px; font-size: .91rem; color: #e0edf7; text-decoration: underline; text-underline-offset: 4px; }
 .programmeLabel { margin-top: 31px; margin-bottom: 10px; color: #bdd8ee; font-size: .96rem; font-weight: 600; }
-.detailHero h1 { max-width: 22ch; font-size: clamp(2.35rem, 4.2vw, 4.3rem); }
-.lead { max-width: 72ch; margin-block: 14px 20px; }
+.detailHero h1 { max-width: 22ch; font-size: clamp(2.35rem, 4.2vw, 4.3rem); line-height: 1.04; letter-spacing: -.045em; }
+.lead { max-width: 72ch; margin: 14px 0 20px; font-size: clamp(1.02rem, 1.5vw, 1.23rem); line-height: 1.6; color: #e7f0f6; }
 .detailBody { padding: 44px clamp(20px, 4vw, 60px) 75px; display: grid; grid-template-columns: minmax(225px, .72fr) minmax(0, 1.7fr); gap: clamp(30px, 5.5vw, 85px); align-items: start; }
 .sidebar { background: white; padding: 22px; border: 1px solid var(--line); border-block-start: 3px solid #6998bb; border-radius: 4px; }
 .sidebar .logos { border: 0; border-radius: 0; padding: 0 0 14px; width: 100%; }
@@ -67,10 +63,6 @@
 .subject { background: #fff; border-inline-start: 3px solid #6998bb; margin: 20px 0; padding: 12px 16px; }
 .subject span { display: block; margin-top: 5px; overflow-wrap: anywhere; text-align: left; }
 @media (max-width: 760px) {
-  .heroInner { grid-template-columns: 1fr; }
-  .heroCopy { padding-block: 38px; }
-  .photo { min-height: 0; height: clamp(155px, 42vw, 260px); border-inline-start: none; border-block-start: 4px solid #71a8d7; }
-  .photo img { object-position: 50% 35%; }
   .programmeHead { align-items: flex-start; flex-direction: column; }
   .programmeHead .logos { padding-block: 4px; }
   .detailBody { grid-template-columns: 1fr; gap: 30px; padding-block-start: 28px; }
