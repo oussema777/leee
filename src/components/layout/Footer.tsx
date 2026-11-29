@@ -24,8 +24,8 @@ export function Footer({ phone, email, address }: FooterProps = {}) {
   const phoneHref = "tel:+9613600747";
   const emailValue = email?.trim() || "info@theleeexperience.com";
   const addressValue =
-    address?.trim() ||
-    (locale === "ar" ? "بيروت، لبنان | القاهرة، مصر" : "Beirut, Lebanon | Cairo, Egypt");
+    address?.trim().replace(/\s*\|\s*(?:Cairo, Egypt|القاهرة، مصر)$/i, "") ||
+    (locale === "ar" ? "بيروت، لبنان" : "Beirut, Lebanon");
   const [footerEmail, setFooterEmail] = React.useState("");
   const [footerStatus, setFooterStatus] = React.useState<"idle" | "loading" | "success" | "already" | "error">("idle");
 
@@ -46,8 +46,8 @@ export function Footer({ phone, email, address }: FooterProps = {}) {
             </Link>
             <p className="text-white/60 text-sm leading-relaxed mb-4">
               {locale === "ar"
-                ? "تجربة LEE هي منظومة للتأثير الاجتماعي، تقدم بيئة حيوية لدعم المجتمعات والشباب ورواد الأعمال الاجتماعيين في لبنان ومصر."
-                : "The LEE Experience is an ecosystem for social impact, providing a dynamic environment to support communities, youth and social entrepreneurs in Lebanon and Egypt."}
+                ? "تجربة LEE هي منظومة للتأثير الاجتماعي، تقدم بيئة حيوية لدعم المجتمعات والشباب ورواد الأعمال الاجتماعيين في لبنان."
+                : "The LEE Experience is an ecosystem for social impact, providing a dynamic environment to support communities, youth and social entrepreneurs in Lebanon."}
             </p>
           </div>
 

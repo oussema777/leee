@@ -76,12 +76,7 @@ export default async function LocaleLayout({
   const contact = await getContactInfo();
   const phone = contactValue(contact, "phone", locale, "00961 3 600 747");
   const email = contactValue(contact, "email", locale, "info@theleeexperience.com");
-  const address = contactValue(
-    contact,
-    "address",
-    locale,
-    locale === "ar" ? "بيروت، لبنان | القاهرة، مصر" : "Beirut, Lebanon | Cairo, Egypt"
-  );
+  const address = contactValue(contact, "address", locale, "");
   const whatsapp = contactValue(contact, "whatsapp", locale, "9613600747");
   const phoneTel = "+9613600747";
 
